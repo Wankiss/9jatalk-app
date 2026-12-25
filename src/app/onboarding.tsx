@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { images } from '@/constants/images';
+import { startAuth } from '@/lib/auth-entry';
 import colors from '@/theme/colors';
 
 export default function OnboardingScreen() {
@@ -47,7 +48,10 @@ export default function OnboardingScreen() {
 
           <Pressable
             className="btn-primary active:opacity-80"
-            onPress={() => router.push('/sign-up')}
+            onPress={() => {
+              startAuth();
+              router.push('/sign-up');
+            }}
             accessibilityRole="button">
             <Text className="btn-primary-label">Get Started</Text>
             <View className="absolute bottom-0 right-6 top-0 justify-center">
