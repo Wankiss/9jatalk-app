@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, Text, View } from 'react-native';
@@ -44,8 +45,10 @@ export default function OnboardingScreen() {
             accessibilityLabel="The 9jaTalk mascot waving hello"
           />
 
-          {/* TODO: open sign up once that screen exists. */}
-          <Pressable className="btn-primary active:opacity-80" accessibilityRole="button">
+          <Pressable
+            className="btn-primary active:opacity-80"
+            onPress={() => router.push('/sign-up')}
+            accessibilityRole="button">
             <Text className="btn-primary-label">Get Started</Text>
             <View className="absolute bottom-0 right-6 top-0 justify-center">
               <SymbolView

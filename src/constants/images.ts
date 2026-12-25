@@ -10,6 +10,8 @@ export const images = {
   mascotRestAltBlue: require('@/assets/images/mascot-rest-alt-blue.webp'),
   mascotSpeak: require('@/assets/images/mascot-speak.webp'),
   mascotWelcomeGreetings: require('@/assets/images/mascot-welcome-greetings.webp'),
+  googleG: require('@/assets/images/google-g.svg'),
+  appleLogo: require('@/assets/images/apple-logo.svg'),
   emblemHausa: require('@/assets/images/emblem-hausa.webp'),
   emblemsAllLanguages: require('@/assets/images/emblems-all-languages.webp'),
   decorativeElements: require('@/assets/images/decorative-elements.webp'),

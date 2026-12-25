@@ -1,8 +1,8 @@
 // TEMPORARY design system test. Replace when the real Home screen is built.
-import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { setSignedIn } from '@/lib/mock-auth';
 import colors from '@/theme/colors';
 
 // Single characters only, as listed in the task. Not words in any language.
@@ -24,8 +24,8 @@ export default function HomeScreen() {
       <ScrollView contentContainerClassName="gap-4 p-5 pb-28">
         <Text className="heading">Design system test</Text>
 
-        <Pressable className="btn-cta" onPress={() => router.push('/onboarding')}>
-          <Text className="btn-cta-label">Open onboarding</Text>
+        <Pressable className="btn-cta" onPress={() => setSignedIn(false)}>
+          <Text className="btn-cta-label">Sign out (test)</Text>
         </Pressable>
 
         {FONT_SAMPLES.map((font) => (
