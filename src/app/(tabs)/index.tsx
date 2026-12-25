@@ -1,5 +1,6 @@
 // TEMPORARY design system test. Replace when the real Home screen is built.
-import { ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import colors from '@/theme/colors';
@@ -22,6 +23,10 @@ export default function HomeScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.cream }}>
       <ScrollView contentContainerClassName="gap-4 p-5 pb-28">
         <Text className="heading">Design system test</Text>
+
+        <Pressable className="btn-cta" onPress={() => router.push('/onboarding')}>
+          <Text className="btn-cta-label">Open onboarding</Text>
+        </Pressable>
 
         {FONT_SAMPLES.map((font) => (
           <View key={font.label} className="card">

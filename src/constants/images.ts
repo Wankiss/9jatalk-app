@@ -1,5 +1,7 @@
 // Import every app image from here.
 export const images = {
+  // Smaller copy of app-icon.png for use inside the app.
+  logoFace: require('@/assets/images/logo-face.webp'),
   mascotCelebrate: require('@/assets/images/mascot-celebrate.webp'),
   mascotEncourage: require('@/assets/images/mascot-encourage.webp'),
   mascotListen: require('@/assets/images/mascot-listen.webp'),
