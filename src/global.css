@@ -2,6 +2,57 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Shared styles. Colors and fonts come from src/theme/. */
+@layer components {
+  .screen {
+    @apply flex-1 bg-cream;
+  }
+
+  /* Text */
+  .heading {
+    @apply font-title text-3xl text-deep;
+  }
+  .subheading {
+    @apply font-title-semibold text-xl text-deep;
+  }
+  .body-text {
+    @apply font-body text-base text-deep;
+  }
+  .caption {
+    @apply font-body text-sm text-text-secondary;
+  }
+
+  /* Hausa, Yoruba, Igbo and Urhobo text */
+  .lang-text {
+    @apply font-lang text-lg text-deep;
+  }
+  .lang-title {
+    @apply font-lang-bold text-3xl text-deep;
+  }
+
+  /* Surfaces */
+  .card {
+    @apply rounded-3xl bg-white p-5;
+  }
+  .chip {
+    @apply self-start rounded-full bg-mint px-4 py-2;
+  }
+
+  /* Pill buttons and their labels */
+  .btn-primary {
+    @apply items-center rounded-full bg-deep px-6 py-4;
+  }
+  .btn-primary-label {
+    @apply font-body-bold text-lg text-white;
+  }
+  .btn-cta {
+    @apply items-center rounded-full bg-amber px-6 py-4;
+  }
+  .btn-cta-label {
+    @apply font-body-bold text-lg text-on-fill;
+  }
+}
+
 :root {
   --font-display:
     Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,

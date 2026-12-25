@@ -1,9 +1,15 @@
+const colors = require('./src/theme/colors');
+const fonts = require('./src/theme/fonts');
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: ['./src/**/*.{js,jsx,ts,tsx}'],
+  content: ['./src/**/*.{js,jsx,ts,tsx}', './src/global.css'],
   presets: [require('nativewind/preset')],
   theme: {
-    extend: {},
+    extend: {
+      colors,
+      fontFamily: fonts,
+    },
   },
   plugins: [],
 };

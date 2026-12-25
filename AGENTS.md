@@ -71,6 +71,7 @@ Lesson flow: Learn → vocabulary lesson (recorded audio) → optional "Practise
 | text-secondary | #55655A | captions, descriptions |
 
 - Fonts: **Baloo 2** for titles, **Nunito** for body and UI.
+- All Hausa, Yoruba, Igbo and Urhobo text uses **Noto Sans** (`font-lang`, `font-lang-bold`), including in titles. Baloo 2 and Nunito lack some of their letters.
 - Do not put white or small text on `brand`.
 - Rounded cards, pill buttons, generous spacing.
 - Match designs in prompt_material/ closely. If a design conflicts with this file, ask.
