@@ -1,9 +1,13 @@
+import { useSSO } from '@clerk/expo';
+import * as AuthSession from 'expo-auth-session';
 import { Image } from 'expo-image';
 import { type Href, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -14,9 +18,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AuthField } from '@/components/auth-field';
+import { ErrorMessage } from '@/components/error-message';
 import { VerificationModal } from '@/components/verification-modal';
 import { images } from '@/constants/images';
-import { setSignedIn } from '@/lib/mock-auth';
+import { getErrorMessage } from '@/lib/clerk-errors';
 import colors from '@/theme/colors';
 
 // Size of mascot-peek.webp, and how much of it is paws hanging over the email field.
@@ -24,22 +29,31 @@ const MASCOT_WIDTH = 520;
 const MASCOT_HEIGHT = 361;
 const PAW_HEIGHT = 25;
 
+// Closes the sign-in browser window on web.
+WebBrowser.maybeCompleteAuthSession();
+
 type AuthScreenProps = {
   title: string;
   subtitle: string;
   buttonLabel: string;
   showPassword?: boolean;
+  /** Emails a code. Resolves to an error message, or null when the code was sent. */
+  onSubmit: (email: string, password: string) => Promise<string | null>;
+  /** Checks the code. Resolves to an error message, or null on success. */
+  onVerify: (code: string) => Promise<string | null>;
   switchPrompt: string;
   switchLabel: string;
   switchHref: Href;
 };
 
-// Shared layout for Sign Up and Sign In. UI only: nothing is sent anywhere yet.
+// Shared layout for Sign Up and Sign In.
 export function AuthScreen({
   title,
   subtitle,
   buttonLabel,
   showPassword = false,
+  onSubmit,
+  onVerify,
   switchPrompt,
   switchLabel,
   switchHref,
@@ -48,6 +62,9 @@ export function AuthScreen({
   const [password, setPassword] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { startSSOFlow } = useSSO();
 
   // Smaller mascot on short screens, so the buttons stay in view.
   const { height } = useWindowDimensions();
@@ -59,10 +76,51 @@ export function AuthScreen({
     else router.replace('/onboarding');
   }
 
-  function finishVerification() {
-    setVerifying(false);
-    // The root layout then shows Home and removes the signed-out screens.
-    setSignedIn(true);
+  // Runs one request at a time and shows whatever goes wrong. Returns true on success.
+  async function run(action: () => Promise<string | null>) {
+    if (busy) return false;
+    setBusy(true);
+    setError(null);
+    let message: string | null;
+    try {
+      message = await action();
+    } catch (caught) {
+      message = getErrorMessage(caught);
+    }
+    setError(message);
+    setBusy(false);
+    return message === null;
+  }
+
+  async function submit() {
+    if (!email.trim()) {
+      setError('Enter your email address.');
+      return;
+    }
+    if (await run(() => onSubmit(email.trim(), password))) setVerifying(true);
+  }
+
+  function continueWithGoogle() {
+    run(async () => {
+      // Where Google sends the learner back to.
+      const redirectUrl = AuthSession.makeRedirectUri({ path: 'sso-callback' });
+      const { createdSessionId, setActive, authSessionResult } = await startSSOFlow({
+        strategy: 'oauth_google',
+        redirectUrl,
+      }).catch((caught) => {
+        // While developing, show the address too, since Clerk's message leaves it out.
+        if (__DEV__) throw new Error(`${getErrorMessage(caught)} (${redirectUrl})`);
+        throw caught;
+      });
+      if (createdSessionId) {
+        await setActive?.({ session: createdSessionId });
+        return null;
+      }
+      // Closing the browser is not an error.
+      return authSessionResult?.type === 'success'
+        ? 'Google sign-in could not be completed. Please try another way.'
+        : null;
+    });
   }
 
   return (
@@ -149,11 +207,19 @@ export function AuthScreen({
                 </AuthField>
               )}
 
+              {error && !verifying && <ErrorMessage message={error} />}
+
               <Pressable
                 className="btn-primary active:opacity-80"
-                onPress={() => setVerifying(true)}
-                accessibilityRole="button">
-                <Text className="btn-primary-label">{buttonLabel}</Text>
+                onPress={submit}
+                disabled={busy}
+                accessibilityRole="button"
+                accessibilityState={{ busy }}>
+                {busy ? (
+                  <ActivityIndicator size={28} color={colors.white} />
+                ) : (
+                  <Text className="btn-primary-label">{buttonLabel}</Text>
+                )}
               </Pressable>
             </View>
 
@@ -163,16 +229,18 @@ export function AuthScreen({
               <View className="h-px flex-1 bg-sand" />
             </View>
 
-            {/* TODO: connect Google sign-in with Clerk. */}
             <Pressable
+              onPress={continueWithGoogle}
+              disabled={busy}
               className="flex-row items-center justify-center gap-3 rounded-full border-2 border-sand bg-white px-6 py-3.5 active:opacity-80"
               accessibilityRole="button">
               <Image source={images.googleG} style={{ width: 24, height: 24 }} />
               <Text className="font-body-bold text-lg text-deep">Continue with Google</Text>
             </Pressable>
 
-            {/* TODO: connect Apple sign-in with Clerk. */}
+            {/* TODO: connect Apple sign-in once there is an Apple Developer account. */}
             <Pressable
+              onPress={() => setError('Apple sign-in is coming soon.')}
               className="mt-3 flex-row items-center justify-center gap-3 rounded-full border-2 border-sand bg-white px-6 py-3.5 active:opacity-80"
               accessibilityRole="button">
               <Image
@@ -199,8 +267,13 @@ export function AuthScreen({
       {verifying && (
         <VerificationModal
           email={email.trim()}
-          onClose={() => setVerifying(false)}
-          onComplete={finishVerification}
+          busy={busy}
+          error={error}
+          onClose={() => {
+            setVerifying(false);
+            setError(null);
+          }}
+          onComplete={(code) => run(() => onVerify(code))}
         />
       )}
     </View>

@@ -1,27 +1,47 @@
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ErrorMessage } from '@/components/error-message';
 import colors from '@/theme/colors';
 
 const CODE_LENGTH = 6;
 
 type VerificationModalProps = {
   email: string;
+  busy: boolean;
+  error: string | null;
   onClose: () => void;
-  onComplete: (code: string) => void;
+  /** Resolves to false when the code was rejected. */
+  onComplete: (code: string) => Promise<boolean>;
 };
 
 // Mount it to open it, so the code starts empty each time.
-export function VerificationModal({ email, onClose, onComplete }: VerificationModalProps) {
+export function VerificationModal({
+  email,
+  busy,
+  error,
+  onClose,
+  onComplete,
+}: VerificationModalProps) {
   const [code, setCode] = useState('');
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
-  function handleChange(text: string) {
+  async function handleChange(text: string) {
+    if (busy) return;
     const digits = text.replace(/\D/g, '').slice(0, CODE_LENGTH);
     setCode(digits);
-    if (digits.length === CODE_LENGTH) onComplete(digits);
+    // Clear a rejected code so a new one can be typed.
+    if (digits.length === CODE_LENGTH && !(await onComplete(digits))) setCode('');
   }
 
   function openKeyboard() {
@@ -58,7 +78,7 @@ export function VerificationModal({ email, onClose, onComplete }: VerificationMo
 
               <Text className="heading mt-6 text-center">Check your email</Text>
               <Text className="mt-2 text-center font-body text-base text-text-secondary">
-                We sent a 6-digit code to {email || 'your email'}. Enter it below.
+                We sent a 6-digit code to {email}. Enter it below.
               </Text>
 
               {/* Six boxes drawn over one invisible input. */}
@@ -88,6 +108,9 @@ export function VerificationModal({ email, onClose, onComplete }: VerificationMo
                   accessibilityLabel="6-digit verification code"
                 />
               </View>
+
+              {busy && <ActivityIndicator color={colors.deep} />}
+              {error && <ErrorMessage message={error} />}
             </View>
           </ScrollView>
         </SafeAreaView>
