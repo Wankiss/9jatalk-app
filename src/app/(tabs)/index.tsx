@@ -1,5 +1,4 @@
 import { useUser } from '@clerk/expo';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
@@ -7,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DailyGoalCard } from '@/components/daily-goal-card';
+import { LanguageEmblem } from '@/components/language-emblem';
 import { LessonCard } from '@/components/lesson-card';
 import { DEFAULT_LANGUAGE, getLanguage } from '@/data/languages';
 import { getLessons } from '@/data/lessons';
@@ -50,7 +50,7 @@ export default function HomeScreen() {
       <StatusBar style="dark" />
       <ScrollView contentContainerClassName="gap-5 px-5 pb-6 pt-3">
         <View className="flex-row items-center gap-3">
-          <Image source={language.emblem} style={{ width: 48, height: 48 }} />
+          <LanguageEmblem language={language} size={48} />
           <View className="flex-1">
             <Text className="font-lang-bold text-2xl text-deep" numberOfLines={1} adjustsFontSizeToFit>
               {language.greeting}!

@@ -1,7 +1,7 @@
-import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, Text, View } from 'react-native';
 
+import { LanguageEmblem } from '@/components/language-emblem';
 import colors from '@/theme/colors';
 import type { Language } from '@/types/learning';
 
@@ -14,13 +14,13 @@ type LanguageOptionProps = {
 export function LanguageOption({ language, selected, onPress }: LanguageOptionProps) {
   return (
     <Pressable
-      className={`flex-row items-center gap-4 rounded-2xl border-2 px-3 py-3 active:opacity-80 ${
+      className={`h-[72px] flex-row items-center gap-4 rounded-2xl border-2 px-3 active:opacity-80 ${
         selected ? 'border-brand bg-mint' : 'border-sand bg-white'
       }`}
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}>
-      <Image source={language.emblem} style={{ width: 44, height: 44 }} />
+      <LanguageEmblem language={language} size={44} />
       <View className="flex-1">
         <Text className="font-body-bold text-base text-deep">{language.name}</Text>
         <Text className="font-lang text-sm text-text-secondary">{language.greeting}</Text>

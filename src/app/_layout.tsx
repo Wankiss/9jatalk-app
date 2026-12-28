@@ -72,6 +72,7 @@ function RootNavigator() {
         guard={signedIn && hasLanguage && hasProfile}
         redirectTo={signedIn ? signedInStart : 'onboarding'}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="lesson/[id]" />
       </Stack.Protected>
       <Stack.Protected
         guard={signedIn && hasLanguage}

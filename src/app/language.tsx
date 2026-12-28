@@ -4,10 +4,19 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LanguageOption } from '@/components/language-option';
+import { PEEK, StackingItem } from '@/components/stacking-item';
 import { images } from '@/constants/images';
 import { DEFAULT_LANGUAGE, languages } from '@/data/languages';
 import { useSelectedLanguage } from '@/hooks/use-selected-language';
@@ -20,6 +29,24 @@ export default function LanguageScreen() {
   const setLanguage = useLanguageStore((state) => state.setLanguage);
   const [selected, setSelected] = useState(saved ?? DEFAULT_LANGUAGE);
   const [confirmed, setConfirmed] = useState(false);
+  const [typing, setTyping] = useState(false);
+
+  // Read by each card to work out where it sits in the list.
+  const scrollY = useSharedValue(0);
+  const listHeight = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+  });
+
+  // The landscape makes way for the keyboard.
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
   const [search, setSearch] = useState('');
 
   const query = search.trim().toLowerCase();
@@ -44,9 +71,9 @@ export default function LanguageScreen() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.cream }}>
       <StatusBar style="dark" />
-      <ScrollView contentContainerClassName="grow" keyboardShouldPersistTaps="handled">
-        {/* Centred in the space above the landscape. */}
-        <View className="z-10 flex-1 justify-center gap-4 px-6 py-4">
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        {/* Stays put while the list scrolls. */}
+        <View className="gap-4 px-6 pb-3 pt-2">
           <View className="h-12 justify-center">
             <Text className="text-center font-title text-2xl text-deep">Choose a language</Text>
             {/* A first-time learner has nowhere to go back to. */}
@@ -74,7 +101,10 @@ export default function LanguageScreen() {
             <TextInput
               className="flex-1 py-3 font-body text-base text-deep"
               value={search}
-              onChangeText={setSearch}
+              onChangeText={(text) => {
+                setSearch(text);
+                scrollY.set(0);
+              }}
               placeholder="Search languages"
               placeholderTextColor={colors['text-secondary']}
               cursorColor={colors.deep}
@@ -86,21 +116,41 @@ export default function LanguageScreen() {
           <Text className="font-body-bold text-lg text-deep">
             Which language do you want to learn?
           </Text>
+        </View>
 
-          <View className="-mt-1 gap-2" accessibilityRole="radiogroup">
-            {results.map((language) => (
+        {/* A new search starts again from the top. */}
+        <Animated.ScrollView
+          key={query}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: PEEK * 2 }}
+          onLayout={(event) => {
+            listHeight.value = event.nativeEvent.layout.height;
+          }}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          accessibilityRole="radiogroup">
+          {results.map((language, index) => (
+            <StackingItem
+              key={language.code}
+              index={index}
+              count={results.length}
+              scrollY={scrollY}
+              listHeight={listHeight}>
               <LanguageOption
-                key={language.code}
                 language={language}
                 selected={language.code === selected}
                 onPress={() => setSelected(language.code)}
               />
-            ))}
-            {results.length === 0 && (
-              <Text className="caption py-6 text-center">No language matches your search.</Text>
-            )}
-          </View>
+            </StackingItem>
+          ))}
+          {results.length === 0 && (
+            <Text className="caption py-6 text-center">No language matches your search.</Text>
+          )}
+        </Animated.ScrollView>
 
+        <View className="z-10 px-6 py-3">
           <Pressable
             className="btn-primary active:opacity-80"
             onPress={confirm}
@@ -109,15 +159,15 @@ export default function LanguageScreen() {
           </Pressable>
         </View>
 
-        {/* The overlap makes up for the faded sky, so the gaps above and below look equal. */}
-        <View className="-mt-8">
+        {!typing && (
           <Image
             source={images.nigeriaLandscape}
-            style={{ width: '100%', aspectRatio: 2 }}
+            style={{ width: '100%', height: 128, marginTop: -16 }}
             contentFit="cover"
+            contentPosition="bottom"
           />
-        </View>
-      </ScrollView>
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

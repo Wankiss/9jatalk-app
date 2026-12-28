@@ -1,12 +1,26 @@
 import type { ImageRequireSource } from 'react-native';
 
-export type LanguageCode = 'ha' | 'yo' | 'ig' | 'urh';
+export type LanguageCode =
+  | 'ha'
+  | 'yo'
+  | 'ig'
+  | 'urh'
+  | 'bin'
+  | 'iso'
+  | 'ibb'
+  | 'ijo'
+  | 'efi'
+  | 'ikw'
+  | 'idu'
+  | 'ish'
+  | 'igl';
 
 export type Language = {
   code: LanguageCode;
   name: string;
   greeting: string;
-  emblem: ImageRequireSource;
+  /** Left out until there is artwork for the language. */
+  emblem?: ImageRequireSource;
   /** Whether the AI voice teacher is offered for this language. */
   liveTeacher: boolean;
 };
