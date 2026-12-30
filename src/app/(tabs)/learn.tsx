@@ -9,9 +9,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LessonRow, type LessonStatus } from '@/components/lesson-row';
 import { images } from '@/constants/images';
 import { DEFAULT_LANGUAGE, getLanguage } from '@/data/languages';
-import { getLessons } from '@/data/lessons';
-import { units } from '@/data/units';
+import { getLessons, getUnits } from '@/data/lessons';
 import { useSelectedLanguage } from '@/hooks/use-selected-language';
+import { findResumeLesson } from '@/lib/resume';
 import { useLearningStore } from '@/store/learning-store';
 import colors from '@/theme/colors';
 
@@ -19,7 +19,7 @@ const SECTIONS = ['Lessons', 'Practice'] as const;
 
 export default function LearnScreen() {
   const language = getLanguage(useSelectedLanguage() ?? DEFAULT_LANGUAGE);
-  const { hydrated, completedLessons } = useLearningStore();
+  const { hydrated, completedLessons, lastLessons, spots } = useLearningStore();
   const [section, setSection] = useState<(typeof SECTIONS)[number]>('Lessons');
 
   if (!hydrated) {
@@ -31,9 +31,10 @@ export default function LearnScreen() {
   }
 
   const lessons = getLessons(language.code);
-  // The unit the learner is in: that of the first unfinished lesson.
-  const current = lessons.find((lesson) => !completedLessons[lesson.id]);
-  const unit = units.find((item) => item.id === current?.unitId) ?? units[units.length - 1];
+  const units = getUnits(language.code);
+  // Where the learner stopped, the same lesson Home offers.
+  const current = findResumeLesson(lessons, completedLessons, lastLessons[language.code]);
+  const unit = units.find((item) => item.id === current.unitId) ?? units[0];
   const unitLessons = lessons.filter((lesson) => lesson.unitId === unit.id);
   const completed = unitLessons.filter((lesson) => completedLessons[lesson.id]).length;
 
@@ -102,24 +103,38 @@ export default function LearnScreen() {
           {section === 'Practice' ? (
             <Text className="caption py-8 text-center">Practice activities are coming soon.</Text>
           ) : (
-            unitLessons.map((lesson) => {
-              const status: LessonStatus = completedLessons[lesson.id]
-                ? 'completed'
-                : lesson.id === current?.id
-                  ? 'current'
-                  : 'upcoming';
-              return (
-                <LessonRow
-                  key={lesson.id}
-                  lesson={lesson}
-                  status={status}
-                  currentLabel={completed > 0 ? 'In progress' : 'Start here'}
-                  onPress={() =>
-                    router.push({ pathname: '/lesson/[id]', params: { id: lesson.id } })
-                  }
-                />
-              );
-            })
+            units.map((item) => (
+              <View key={item.id} className="gap-3">
+                <View className="pt-2">
+                  <Text className="font-title text-xl text-deep">
+                    Unit {item.order}: {item.title}
+                  </Text>
+                  <Text className="font-body text-sm text-text-secondary">{item.description}</Text>
+                </View>
+                {lessons
+                  .filter((lesson) => lesson.unitId === item.id)
+                  .map((lesson) => {
+                    const status: LessonStatus = completedLessons[lesson.id]
+                      ? 'completed'
+                      : lesson.id === current.id
+                        ? 'current'
+                        : 'upcoming';
+                    return (
+                      <LessonRow
+                        key={lesson.id}
+                        lesson={lesson}
+                        status={status}
+                        currentLabel={
+                          completed > 0 || spots[current.id] !== undefined ? 'In progress' : 'Start here'
+                        }
+                        onPress={() =>
+                          router.push({ pathname: '/lesson/[id]', params: { id: lesson.id } })
+                        }
+                      />
+                    );
+                  })}
+              </View>
+            ))
           )}
         </View>
       </ScrollView>

@@ -38,7 +38,7 @@ export type LanguageItem = {
   reviewedBy: string;
 };
 
-export type ActivityType = 'listen' | 'repeat' | 'match';
+export type ActivityType = 'listen' | 'repeat' | 'quiz';
 
 export type Activity = {
   id: string;
@@ -66,6 +66,8 @@ export type Lesson = {
   order: number;
   title: string;
   goal: string;
+  /** A short note shown before the lesson starts. */
+  tip?: string;
   estimatedMinutes: number;
   xp: number;
   vocabulary: LanguageItem[];

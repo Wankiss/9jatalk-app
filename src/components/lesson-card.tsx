@@ -4,18 +4,21 @@ import { Pressable, Text, View } from 'react-native';
 
 import { images } from '@/constants/images';
 import colors from '@/theme/colors';
-import type { Lesson, Unit } from '@/types/learning';
+import type { LanguageItem, Lesson, Unit } from '@/types/learning';
 
 type LessonCardProps = {
   unit: Unit;
   lesson: Lesson;
   completed: number;
   total: number;
+  /** The word the learner will see next. */
+  preview: LanguageItem;
+  /** Whether the learner has begun this language. */
+  started: boolean;
   onPress: () => void;
 };
 
-export function LessonCard({ unit, lesson, completed, total, onPress }: LessonCardProps) {
-  const phrase = lesson.phrases[0];
+export function LessonCard({ unit, lesson, completed, total, preview, started, onPress }: LessonCardProps) {
   const progress = total > 0 ? completed / total : 0;
 
   return (
@@ -29,8 +32,8 @@ export function LessonCard({ unit, lesson, completed, total, onPress }: LessonCa
 
       <View className="mt-2 flex-row items-center gap-3">
         <View className="flex-1">
-          <Text className="font-lang-bold text-3xl text-white">{phrase.text}</Text>
-          <Text className="font-body text-base text-amber">{phrase.meaning}</Text>
+          <Text className="font-lang-bold text-3xl text-white" numberOfLines={2} adjustsFontSizeToFit>{preview.text}</Text>
+          <Text className="font-body text-base text-amber">{preview.meaning}</Text>
         </View>
 
         {/* Sound lines, then the mascot. */}
@@ -61,7 +64,7 @@ export function LessonCard({ unit, lesson, completed, total, onPress }: LessonCa
           size={22}
           tintColor={colors['on-fill']}
         />
-        <Text className="btn-cta-label">{completed > 0 ? 'Continue Lesson' : 'Start Lesson'}</Text>
+        <Text className="btn-cta-label">{started ? 'Continue Lesson' : 'Start Lesson'}</Text>
       </Pressable>
     </View>
   );

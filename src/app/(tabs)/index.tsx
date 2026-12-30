@@ -9,12 +9,12 @@ import { DailyGoalCard } from '@/components/daily-goal-card';
 import { LanguageEmblem } from '@/components/language-emblem';
 import { LessonCard } from '@/components/lesson-card';
 import { DEFAULT_LANGUAGE, getLanguage } from '@/data/languages';
-import { getLessons } from '@/data/lessons';
-import { units } from '@/data/units';
+import { getLessons, getUnits } from '@/data/lessons';
 import { useLearnerProfile } from '@/hooks/use-learner-profile';
 import { useSelectedLanguage } from '@/hooks/use-selected-language';
 import { clearStoredData } from '@/lib/clear-stored-data';
 import { getStreak, toDayKey } from '@/lib/dates';
+import { findResumeLesson } from '@/lib/resume';
 import { useLearningStore } from '@/store/learning-store';
 import colors from '@/theme/colors';
 
@@ -22,7 +22,7 @@ export default function HomeScreen() {
   const { user } = useUser();
   const selectedLanguage = useSelectedLanguage();
   const profile = useLearnerProfile();
-  const { hydrated, dailyGoal, completedLessons, activeDays } = useLearningStore();
+  const { hydrated, dailyGoal, completedLessons, activeDays, lastLessons, spots } = useLearningStore();
 
   if (!hydrated) {
     return (
@@ -34,10 +34,16 @@ export default function HomeScreen() {
 
   const language = getLanguage(selectedLanguage ?? DEFAULT_LANGUAGE);
   const lessons = getLessons(language.code);
-  const completed = lessons.filter((lesson) => completedLessons[lesson.id]).length;
-  // The first unfinished lesson, or the last one when all are done.
-  const lesson = lessons.find((item) => !completedLessons[item.id]) ?? lessons[lessons.length - 1];
+  // Where the learner stopped.
+  const lesson = findResumeLesson(lessons, completedLessons, lastLessons[language.code]);
+  const items = [...lesson.vocabulary, ...lesson.phrases];
+  const spot = spots[lesson.id];
+  const started = spot !== undefined || lessons.some((item) => completedLessons[item.id]);
+  const units = getUnits(language.code);
   const unit = units.find((item) => item.id === lesson.unitId) ?? units[0];
+  // The card shows progress through the current unit.
+  const unitLessons = lessons.filter((item) => item.unitId === unit.id);
+  const completed = unitLessons.filter((item) => completedLessons[item.id]).length;
 
   const name = profile?.name ?? user?.firstName;
   const today = new Date();
@@ -84,9 +90,10 @@ export default function HomeScreen() {
           unit={unit}
           lesson={lesson}
           completed={completed}
-          total={lessons.length}
-          // The lesson screen does not exist yet.
-          onPress={() => router.navigate('/learn')}
+          total={unitLessons.length}
+          preview={items[Math.min(spot ?? 0, items.length - 1)]}
+          started={started}
+          onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: lesson.id } })}
         />
 
         <DailyGoalCard

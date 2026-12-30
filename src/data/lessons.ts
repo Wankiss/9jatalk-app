@@ -1,107 +1,94 @@
-import { languages } from '@/data/languages';
-import type { LanguageCode, LanguageItem, Lesson } from '@/types/learning';
+import { curriculum, type LessonOutline } from '@/data/curriculum';
+import { DEFAULT_LANGUAGE } from '@/data/languages';
+import * as yoruba from '@/data/translations/yo';
+import { units } from '@/data/units';
+import type { LanguageCode, LanguageItem, Lesson, Unit } from '@/types/learning';
 
-// The English outline is shared by every language. Each entry is an English meaning.
-type LessonOutline = {
-  title: string;
-  goal: string;
-  vocabulary: string[];
-  phrases: string[];
+type Translation = {
+  text: Record<string, string>;
+  /** Item key to the native speaker who approved it. */
+  reviewed: Record<string, string>;
+  /** Lessons only this language has, by unit id. */
+  ownLessons: Record<string, (LessonOutline & { text: Record<string, string>; hints?: Record<string, string> })[]>;
 };
 
-const greetingLessons: LessonOutline[] = [
-  {
-    title: 'Say hello',
-    goal: 'Greet someone and welcome them.',
-    vocabulary: ['Greeting', 'Welcome', 'Friend'],
-    phrases: ['Hello, friend', 'You are welcome here'],
-  },
-  {
-    title: 'Morning and night',
-    goal: 'Greet someone at different times of day.',
-    vocabulary: ['Morning', 'Afternoon', 'Night'],
-    phrases: ['Good morning', 'Good night'],
-  },
-  {
-    title: "What's your name?",
-    goal: 'Ask for a name and give yours.',
-    vocabulary: ['Name', 'I', 'You'],
-    phrases: ["What's your name?", 'My name is …'],
-  },
-  {
-    title: 'How are you?',
-    goal: 'Ask how someone is and answer.',
-    vocabulary: ['Fine', 'Well', 'And you?'],
-    phrases: ['How are you?', 'I am fine'],
-  },
-  {
-    title: 'Please and thank you',
-    goal: 'Be polite when you ask and receive.',
-    vocabulary: ['Please', 'Thank you', 'Sorry'],
-    phrases: ['Thank you very much', 'Please help me'],
-  },
-  {
-    title: 'Goodbye',
-    goal: 'Say goodbye politely.',
-    vocabulary: ['Goodbye', 'Later', 'Tomorrow'],
-    phrases: ['See you later', 'See you tomorrow'],
-  },
-];
-
-// Nigerian-language text, by item id. Anything not listed stays "TODO" until a
-// native speaker supplies it. Never translate or guess.
-const knownText: Record<string, string> = {
-  'ha-1-v1': 'Sannu',
-  'yo-1-v1': 'Ẹ káàbọ̀',
-  'ig-1-v1': 'Nnọọ',
-  'urh-1-v1': 'Migwo',
+// A language without a file here has the same lessons, with every word "TODO".
+const translations: Partial<Record<LanguageCode, Translation>> = {
+  yo: yoruba,
 };
 
-function createItem(id: string, meaning: string): LanguageItem {
-  return {
-    id,
-    text: knownText[id] ?? 'TODO',
-    meaning,
-    pronunciation: 'TODO',
-    dialect: 'TODO',
-    audioKey: id,
-    reviewedBy: '',
-  };
+function buildLessons(languageCode: LanguageCode): Lesson[] {
+  const translation = translations[languageCode];
+
+  return curriculum.flatMap((unit) => {
+    const outlines = [...unit.lessons, ...(translation?.ownLessons[unit.id] ?? [])];
+
+    return outlines.map((outline, index): Lesson => {
+      const own = 'text' in outline ? (outline as Translation['ownLessons'][string][number]) : undefined;
+
+      const createItem = ([key, meaning]: [string, string]): LanguageItem => {
+        const reviewedBy = translation?.reviewed[key] ?? '';
+        const draft = own?.text[key] ?? translation?.text[key];
+        return {
+          id: `${languageCode}-${key}`,
+          // Unreviewed drafts are for checking during development. Learners never see them.
+          text: draft && (reviewedBy || __DEV__) ? draft : 'TODO',
+          meaning,
+          pronunciation: own?.hints?.[key] ?? 'TODO',
+          dialect: translation ? 'Standard' : 'TODO',
+          audioKey: `${languageCode}-${key}`,
+          reviewedBy,
+        };
+      };
+
+      const id = `${languageCode}-${outline.id}`;
+      const vocabulary = Object.entries(outline.words ?? {}).map(createItem);
+      const phrases = Object.entries(outline.phrases ?? {}).map(createItem);
+      const itemIds = [...vocabulary, ...phrases].map((item) => item.id);
+
+      return {
+        id,
+        unitId: unit.id,
+        languageCode,
+        order: index + 1,
+        title: outline.title,
+        goal: outline.goal,
+        tip: outline.tip,
+        estimatedMinutes: Math.max(3, Math.ceil(itemIds.length / 2)),
+        xp: 10,
+        vocabulary,
+        phrases,
+        activities: [
+          { id: `${id}-listen`, type: 'listen', itemIds },
+          { id: `${id}-repeat`, type: 'repeat', itemIds },
+          { id: `${id}-quiz`, type: 'quiz', itemIds },
+        ],
+        teacherPrompt: {
+          opening: `Today we will practise: ${outline.title}`,
+          instructions: `Help the learner to: ${outline.goal} Use only the reviewed words of this lesson. Speak mostly English, one or two short sentences at a time. Ask the learner to repeat, then wait.`,
+        },
+      };
+    });
+  });
 }
 
-function createLesson(languageCode: LanguageCode, outline: LessonOutline, order: number): Lesson {
-  const prefix = `${languageCode}-${order}`;
-  const vocabulary = outline.vocabulary.map((meaning, i) => createItem(`${prefix}-v${i + 1}`, meaning));
-  const phrases = outline.phrases.map((meaning, i) => createItem(`${prefix}-p${i + 1}`, meaning));
-  const itemIds = [...vocabulary, ...phrases].map((item) => item.id);
+const cache: Partial<Record<LanguageCode, Lesson[]>> = {};
 
-  return {
-    id: prefix,
-    unitId: 'greetings',
-    languageCode,
-    order,
-    title: outline.title,
-    goal: outline.goal,
-    estimatedMinutes: 5,
-    xp: 10,
-    vocabulary,
-    phrases,
-    activities: [
-      { id: `${prefix}-listen`, type: 'listen', itemIds },
-      { id: `${prefix}-repeat`, type: 'repeat', itemIds },
-      { id: `${prefix}-match`, type: 'match', itemIds },
-    ],
-    teacherPrompt: {
-      opening: `Today we will practise: ${outline.title}`,
-      instructions: `Help the learner to: ${outline.goal} Use only the reviewed words of this lesson. Speak mostly English, one or two short sentences at a time. Ask the learner to repeat, then wait.`,
-    },
-  };
-}
-
-export const lessons: Lesson[] = languages.flatMap((language) =>
-  greetingLessons.map((outline, index) => createLesson(language.code, outline, index + 1)),
-);
-
+/** A language's lessons in teaching order. */
 export function getLessons(languageCode: LanguageCode) {
-  return lessons.filter((lesson) => lesson.languageCode === languageCode);
+  return (cache[languageCode] ??= buildLessons(languageCode));
+}
+
+/** Lesson ids start with the language code. */
+export function getLesson(lessonId: string) {
+  const languageCode = (lessonId.split('-')[0] || DEFAULT_LANGUAGE) as LanguageCode;
+  return getLessons(languageCode).find((lesson) => lesson.id === lessonId);
+}
+
+/** The units that have lessons in this language, numbered in order. */
+export function getUnits(languageCode: LanguageCode): Unit[] {
+  const lessons = getLessons(languageCode);
+  return units
+    .filter((unit) => lessons.some((lesson) => lesson.unitId === unit.id))
+    .map((unit, index) => ({ ...unit, order: index + 1 }));
 }
